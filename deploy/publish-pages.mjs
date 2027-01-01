@@ -82,11 +82,16 @@ async function head(client, branch) {
   }
 }
 
-// A branch has to hold a commit before it can hold anything else, and an empty
-// tree is a real commit, so the first publish starts from nothing rather than
-// from an invented placeholder file.
+// A branch has to hold a commit before it can hold anything else, and the git
+// data API will not accept a commit with a completely empty tree. The one file
+// that belongs on a Pages branch anyway is .nojekyll: without it Pages runs the
+// output through Jekyll, which silently drops every path starting with an
+// underscore, and the site publishes a _preview.json manifest.
 async function startBranch(client, branch) {
-  const tree = await client.call('POST', '/git/trees', { tree: [] })
+  const nojekyll = await client.call('POST', '/git/blobs', { content: '', encoding: 'base64' })
+  const tree = await client.call('POST', '/git/trees', {
+    tree: [{ path: '.nojekyll', mode: '100644', type: 'blob', sha: nojekyll.sha }],
+  })
   const commit = await client.call('POST', '/git/commits', {
     message: `start the ${branch} branch`,
     tree: tree.sha,
@@ -104,6 +109,9 @@ export async function publishPreview({ client, siteDir, pr, branch = 'gh-pages',
   const dir = previewDir(pr)
   const base = (await head(client, branch)) ?? (await startBranch(client, branch))
 
+  // .nojekyll goes up with every publish: it is one empty file, and its absence
+  // is the difference between a preview that works and a preview missing files.
+  const nojekyll = await client.call('POST', '/git/blobs', { content: '', encoding: 'base64' })
   const blobs = []
   for (const file of files) {
     const bytes = await readFile(file.full)
@@ -122,7 +130,10 @@ export async function publishPreview({ client, siteDir, pr, branch = 'gh-pages',
 
   const tree = await client.call('POST', '/git/trees', {
     base_tree: base.treeSha,
-    tree: blobs.map(({ path: filePath, mode, type, sha }) => ({ path: filePath, mode, type, sha })),
+    tree: [
+      { path: '.nojekyll', mode: '100644', type: 'blob', sha: nojekyll.sha },
+      ...blobs.map(({ path: filePath, mode, type, sha }) => ({ path: filePath, mode, type, sha })),
+    ],
   })
   const commit = await client.call('POST', '/git/commits', {
     message: message ?? `publish preview for pull request ${pr}`,
