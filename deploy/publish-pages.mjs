@@ -203,6 +203,8 @@ async function main() {
   console.log(`preview url ${url}`)
   setOutput('preview_url', url)
   setOutput('preview_commit', result.commit)
+  setOutput('preview_files', result.files.length)
+  setOutput('preview_bytes', result.totalBytes)
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
