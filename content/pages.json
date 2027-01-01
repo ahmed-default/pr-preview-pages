@@ -20,6 +20,13 @@
           ]
         },
         {
+          "heading": "What this preview is for",
+          "paragraphs": [
+            "A reviewer opens the link, sees the change in a browser, and says yes or no without installing anything. That is the whole point: the closer the change is to the thing being reviewed, the more likely somebody actually looks at it.",
+            "Every push to the pull request rebuilds this page and replaces it, so the URL stays the same while the commit under it moves."
+          ]
+        },
+        {
           "heading": "Why not just let reviewers pull the branch",
           "paragraphs": [
             "Because most of the people who have to approve a change are not going to check out a branch, install anything and run it. A link they can open on a phone is the difference between a review that happens and a review that waits.",
