@@ -1,0 +1,29 @@
+{
+  "built_at": "2027-01-01 09:14 UTC",
+  "preview": {
+    "pr": 1,
+    "sha": "7884e9a",
+    "branch": "preview/what-a-preview-is-for",
+    "repo": "ahmed-default/pr-preview-pages"
+  },
+  "stylesheet": "assets/site.63ccbab5.css",
+  "file_count": 3,
+  "total_bytes": 7116,
+  "files": [
+    {
+      "path": "404.html",
+      "bytes": 1283,
+      "sha256": "38c98b3afdaefe0e15a2e10980750a0671343d3cf4c67d92d42b10499abbc942"
+    },
+    {
+      "path": "how-it-works/index.html",
+      "bytes": 2535,
+      "sha256": "81fd24fe3b8f486a7f2d5a6b315222b633eb1dcf2ee29bb3f58d6b3bf11ee917"
+    },
+    {
+      "path": "index.html",
+      "bytes": 3298,
+      "sha256": "52352aa530fb414618181b14e0a764881636fc3eae4ae1b9f5c0cad10934d75a"
+    }
+  ]
+}

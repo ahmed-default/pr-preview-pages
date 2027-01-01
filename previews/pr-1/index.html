@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Every pull request gets its own URL · pr-preview-pages</title>
+<meta name="description" content="A preview deployment for one pull request.">
+<link rel="stylesheet" href="assets/site.63ccbab5.css">
+</head>
+<body>
+<div class="preview-banner" role="status">
+  <span class="tag">preview</span>
+  <span>pull request <a href="https://github.com/ahmed-default/pr-preview-pages/pull/1">#1</a></span>
+  <span>commit <code>7884e9a</code></span>
+  <span>branch <code>preview/what-a-preview-is-for</code></span>
+  <span>built 2027-01-01 09:14 UTC</span>
+</div>
+<header class="site">
+  <a class="brand" href="./">pr-preview-pages</a>
+  <nav>
+        <a href="./" aria-current="page">home</a>
+        <a href="how-it-works/">how it works</a>
+  </nav>
+</header>
+<main>
+  <h1>Every pull request gets its own URL</h1>
+  <p class="intro">This page was built from the pull request you are looking at, not from main.</p>
+    <section>
+      <h2>What you are looking at</h2>
+      <p>The banner at the top of this page carries the pull request number, the commit it was built from and the time of the build. Those three values are written into the page at build time, so the page cannot claim to be something it is not: if you see commit 1a2b3c4 here, that is the commit this directory was built from.</p>
+      <p>The site is published into its own directory, named after the pull request, next to every other open preview on the same host. Nothing here can touch production, because production is a different directory built from main.</p>
+    </section>
+    <section>
+      <h2>What this preview is for</h2>
+      <p>A reviewer opens the link, sees the change in a browser, and says yes or no without installing anything. That is the whole point: the closer the change is to the thing being reviewed, the more likely somebody actually looks at it.</p>
+      <p>Every push to the pull request rebuilds this page and replaces it, so the URL stays the same while the commit under it moves. One link, always the current commit, no second URL to keep track of.</p>
+    </section>
+    <section>
+      <h2>Why not just let reviewers pull the branch</h2>
+      <p>Because most of the people who have to approve a change are not going to check out a branch, install anything and run it. A link they can open on a phone is the difference between a review that happens and a review that waits.</p>
+      <p>The link also has to be the right link. A preview built from an older commit than the one under review is worse than no preview, which is why the banner names the commit and why a new push rebuilds and overwrites the same URL instead of adding a second one.</p>
+    </section>
+    <section>
+      <h2>What happens when the pull request closes</h2>
+      <p>The directory is deleted. An open preview is a copy of your work in progress sitting on a public URL, and once the pull request is merged or abandoned nobody needs that copy any more. The workflow deletes it on close, and the URL answers 404 from then on.</p>
+    </section>
+</main>
+<footer>
+  <p>Built by .github/workflows/preview.yml. This is a preview of one pull request, not production.</p>
+</footer>
+</body>
+</html>
