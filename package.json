@@ -1,0 +1,13 @@
+{
+  "name": "pr-preview-pages",
+  "private": true,
+  "type": "module",
+  "description": "Every pull request gets its own preview URL, built and published by GitHub Actions.",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test tests/"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
