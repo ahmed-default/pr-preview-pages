@@ -1,0 +1,71 @@
+{
+  "site": {
+    "name": "pr-preview-pages",
+    "description": "A preview of one pull request, built and published by GitHub Actions.",
+    "footer": "Built by .github/workflows/preview.yml. This is a preview of one pull request, not production."
+  },
+  "pages": [
+    {
+      "slug": "index",
+      "nav": "home",
+      "title": "Every pull request gets its own URL",
+      "description": "A preview deployment for one pull request.",
+      "intro": "This page was built from the pull request you are looking at, not from main.",
+      "sections": [
+        {
+          "heading": "What you are looking at",
+          "paragraphs": [
+            "The banner at the top of this page carries the pull request number, the commit it was built from and the time of the build. Those three values are written into the page at build time, so the page cannot claim to be something it is not: if you see commit 1a2b3c4 here, that is the commit this directory was built from.",
+            "The site is published into its own directory, named after the pull request, next to every other open preview on the same host. Nothing here can touch production, because production is a different directory built from main."
+          ]
+        },
+        {
+          "heading": "Why not just let reviewers pull the branch",
+          "paragraphs": [
+            "Because most of the people who have to approve a change are not going to check out a branch, install anything and run it. A link they can open on a phone is the difference between a review that happens and a review that waits.",
+            "The link also has to be the right link. A preview built from an older commit than the one under review is worse than no preview, which is why the banner names the commit and why a new push rebuilds and overwrites the same URL instead of adding a second one."
+          ]
+        },
+        {
+          "heading": "What happens when the pull request closes",
+          "paragraphs": [
+            "The directory is deleted. An open preview is a copy of your work in progress sitting on a public URL, and once the pull request is merged or abandoned nobody needs that copy any more. The workflow deletes it on close, and the URL answers 404 from then on."
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "how-it-works",
+      "nav": "how it works",
+      "title": "How the preview is built and published",
+      "description": "The build, the publish step and the cleanup, in order.",
+      "intro": "Four steps, one workflow file, no service to sign up for.",
+      "sections": [
+        {
+          "heading": "1. Build",
+          "paragraphs": [
+            "node build.mjs reads content/pages.json and templates/layout.html, writes the html into site/, and gives the stylesheet a name made from the first eight characters of its own sha256. Same bytes, same name; different bytes, different name. That is the whole cache-busting strategy, and it cannot go stale because nothing has to remember to bump a version."
+          ]
+        },
+        {
+          "heading": "2. Publish into a directory named after the pull request",
+          "paragraphs": [
+            "The built files are committed to a branch that only ever holds built output, under previews/pr-<number>/. One commit per publish, made through the GitHub git data API, so a half-uploaded preview is never visible: the commit either lands whole or not at all."
+          ]
+        },
+        {
+          "heading": "3. Comment the URL on the pull request",
+          "paragraphs": [
+            "The workflow finds its own earlier comment by a marker in the body and edits it instead of adding a new one, so a pull request with fifteen pushes still has one comment with the current URL and the commit it belongs to."
+          ]
+        },
+        {
+          "heading": "4. Delete on close",
+          "paragraphs": [
+            "When the pull request closes, whether it was merged or abandoned, the same script removes that directory in one commit and the URL stops answering."
+          ]
+        }
+      ]
+    }
+  ]
+}
