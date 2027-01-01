@@ -23,7 +23,7 @@
           "heading": "What this preview is for",
           "paragraphs": [
             "A reviewer opens the link, sees the change in a browser, and says yes or no without installing anything. That is the whole point: the closer the change is to the thing being reviewed, the more likely somebody actually looks at it.",
-            "Every push to the pull request rebuilds this page and replaces it, so the URL stays the same while the commit under it moves."
+            "Every push to the pull request rebuilds this page and replaces it, so the URL stays the same while the commit under it moves. One link, always the current commit, no second URL to keep track of."
           ]
         },
         {
