@@ -10,7 +10,7 @@
       "nav": "home",
       "title": "Every pull request gets its own URL",
       "description": "A preview deployment for one pull request.",
-      "intro": "This page was built from the pull request you are looking at, not from main.",
+      "intro": "This page was built from the pull request you are looking at, not from main, and it says which commit it came from.",
       "sections": [
         {
           "heading": "What you are looking at",
