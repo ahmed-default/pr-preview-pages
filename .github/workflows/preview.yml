@@ -1,0 +1,141 @@
+name: preview
+
+# One preview per pull request: built from the pull request's commit, published
+# into its own directory, linked in one comment that is edited on every push,
+# deleted when the pull request closes.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, closed]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: preview-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  PREVIEW_PR: ${{ github.event.pull_request.number }}
+  PREVIEW_SHA: ${{ github.event.pull_request.head.sha }}
+  PREVIEW_BRANCH: ${{ github.head_ref }}
+  PREVIEW_REPO: ${{ github.repository }}
+
+jobs:
+  preflight:
+    if: github.event.action != 'closed'
+    runs-on: ubuntu-latest
+    outputs:
+      cloudflare: ${{ steps.check.outputs.cloudflare }}
+    steps:
+      - id: check
+        name: which providers have credentials
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -n "$CLOUDFLARE_API_TOKEN" ] && [ -n "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "cloudflare=true" >> "$GITHUB_OUTPUT"
+            echo "Cloudflare credentials are set: this preview will also deploy to Cloudflare Pages."
+          else
+            echo "cloudflare=false" >> "$GITHUB_OUTPUT"
+            echo "No Cloudflare credentials: this preview deploys to GitHub Pages only."
+          fi
+
+  build:
+    needs: preflight
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: tests
+        run: node --test tests/*.test.mjs
+      - name: build the preview
+        run: PREVIEW_BUILT_AT="$(date -u '+%Y-%m-%d %H:%M UTC')" node build.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: site
+          path: site
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    outputs:
+      url: ${{ steps.publish.outputs.preview_url }}
+      commit: ${{ steps.publish.outputs.preview_commit }}
+      files: ${{ steps.publish.outputs.preview_files }}
+      bytes: ${{ steps.publish.outputs.preview_bytes }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          name: site
+          path: site
+      - id: publish
+        name: publish into previews/pr-${{ github.event.pull_request.number }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node deploy/publish-pages.mjs
+      - name: summary
+        run: |
+          {
+            echo "### Preview for pull request $PREVIEW_PR"
+            echo ""
+            echo "| what | value |"
+            echo "| --- | --- |"
+            echo "| url | ${{ steps.publish.outputs.preview_url }} |"
+            echo "| built from | \`${PREVIEW_SHA:0:7}\` on \`$PREVIEW_BRANCH\` |"
+            echo "| files | ${{ steps.publish.outputs.preview_files }} |"
+            echo "| bytes | ${{ steps.publish.outputs.preview_bytes }} |"
+            echo "| published as commit | \`${{ steps.publish.outputs.preview_commit }}\` on gh-pages |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  cloudflare:
+    needs: [preflight, build]
+    if: needs.preflight.outputs.cloudflare == 'true'
+    runs-on: ubuntu-latest
+    outputs:
+      url: ${{ steps.deploy.outputs.deployment-url }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: site
+          path: site
+      - id: deploy
+        name: deploy to Cloudflare Pages
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy site --project-name=pr-preview-pages --branch=pr-${{ github.event.pull_request.number }}
+
+  comment:
+    needs: [publish, cloudflare]
+    if: always() && github.event.action != 'closed' && needs.publish.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: put the url on the pull request
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PREVIEW_URL: ${{ needs.cloudflare.outputs.url || needs.publish.outputs.url }}
+          PREVIEW_COMMIT: ${{ needs.publish.outputs.commit }}
+          PREVIEW_FILES: ${{ needs.publish.outputs.files }}
+          PREVIEW_BYTES: ${{ needs.publish.outputs.bytes }}
+          PREVIEW_PROVIDER: ${{ needs.cloudflare.outputs.url && 'Cloudflare Pages' || 'GitHub Pages' }}
+        run: node deploy/comment.mjs
+
+  cleanup:
+    if: github.event.action == 'closed'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: delete previews/pr-${{ github.event.pull_request.number }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PREVIEW_MODE: delete
+        run: node deploy/publish-pages.mjs
