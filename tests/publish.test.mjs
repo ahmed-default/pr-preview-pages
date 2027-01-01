@@ -136,9 +136,11 @@ test('a publish puts every file under the pull request directory in one commit',
   const writes = github.state.requests.filter((request) => request.method !== 'GET')
   const kinds = writes.map((request) => `${request.method} ${request.route}`)
   assert.deepEqual(kinds, [
+    'POST /git/blobs',
     'POST /git/trees',
     'POST /git/commits',
     'POST /git/refs',
+    'POST /git/blobs',
     'POST /git/blobs',
     'POST /git/blobs',
     'POST /git/blobs',
@@ -147,11 +149,13 @@ test('a publish puts every file under the pull request directory in one commit',
     'POST /git/commits',
     'PATCH /git/refs/heads/gh-pages',
   ])
+  const treeEntries = github.state.requests.filter((request) => request.route === '/git/trees').at(-1).payload.tree
+  assert.deepEqual(treeEntries[0].path, '.nojekyll')
   assert.equal(github.state.refs.get('gh-pages'), result.commit)
-  assert.deepEqual(
-    github.filesIn(github.state.commits.get(result.commit).tree.sha),
-    result.files.map((file) => file.path),
-  )
+  assert.deepEqual(github.filesIn(github.state.commits.get(result.commit).tree.sha), [
+    '.nojekyll',
+    ...result.files.map((file) => file.path),
+  ])
 })
 
 test('the bytes that land are the bytes in the file', async () => {
@@ -159,7 +163,9 @@ test('the bytes that land are the bytes in the file', async () => {
   const dir = await site()
   await publishPreview({ client: github.client, siteDir: dir, pr: 7 })
 
-  const uploaded = github.state.requests.filter((request) => request.route === '/git/blobs')
+  const uploaded = github.state.requests
+    .filter((request) => request.route === '/git/blobs')
+    .filter((request) => request.payload.content !== '')
   assert.equal(uploaded.length, 4)
   for (const request of uploaded) {
     const decoded = Buffer.from(request.payload.content, 'base64')
